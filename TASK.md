@@ -370,7 +370,7 @@ The repository inspection is complete and recorded in Section 1. The tasks below
   - **Workstream:** Infrastructure
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** `.github/workflows/ci.yml` contains the gates. They ran on GitHub for pull request 1: every gate passed except the dependency review, which GitHub refuses (`Forbidden`), most likely because the dependency graph of the repository is off. `main` has no required checks, the gates were not proven with failing examples, and no versioned artifact is published.
+  - **Remaining:** `.github/workflows/ci.yml` contains the gates. They run on GitHub for pull request 1 (see Section 12). `main` has no required checks, the gates were not proven with failing examples, and no versioned artifact is published.
   - **Depends on:** SETUP-004, SETUP-007, ARCH-001, ARCH-002
   - **Requirement references:** DESIGN §28, §36–§37; AGENTS §17, §19
   - **Scope:**
@@ -2751,7 +2751,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
   - **Workstream:** Quality
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** `make audit` and CI check Go and npm advisories, lockfiles are frozen, actions and images are pinned by digest. GitHub secret scanning with push protection is on, and GitGuardian checks pull requests. Image scanning, an SBOM and a working dependency review are missing.
+  - **Remaining:** `make audit` and CI check Go and npm advisories, lockfiles are frozen, actions and images are pinned by digest. GitHub secret scanning with push protection is on, and GitGuardian checks pull requests. The dependency review blocks new high-severity advisories in a pull request. Image scanning and an SBOM are missing.
   - **Depends on:** SETUP-008
   - **Requirement references:** DESIGN §28; AGENTS Definition of Done
   - **Scope:**
@@ -4012,7 +4012,7 @@ A task can be marked `Completed` only when:
 |---|---|---|
 | `make check` (Go, frontend and document checks) | Pass | Runs the next three rows |
 | `make backend` | Pass | Format, vet, build and all Go tests with the race detector; integration and concurrency tests started their own PostgreSQL 18 |
-| `make frontend` | Pass | Node.js 24.24.0 and pnpm 11.18.0: frozen install, lint, types, 81 component tests and production build |
+| `make frontend` | Pass | Node.js 24.24.0 and pnpm 11.18.0: frozen install, lint, types, 82 component tests and production build |
 | `make docs` | Pass | All validators. The production gate of ADR-0005 stays closed, as intended |
 | `make up` and `make seed` | Pass | All five services healthy |
 | `make e2e` | Pass | 21 of 21 browser tests in three consecutive runs against the final build, in Chrome only |
@@ -4021,7 +4021,7 @@ A task can be marked `Completed` only when:
 | `make dev` | Pass | 20 of 20 browser journeys against the development processes |
 | `pnpm test:responsive` | Pass | 320 CSS pixels, keyboard entry point and document language |
 | `make audit` | Pass | No known vulnerability in called Go code. pnpm reports two moderate advisories for `minimatch`, a development dependency (ADR-0006) |
-| CI workflow on GitHub | Pass, except one job | [Run 51842167284](https://github.com/safrizalaji16/antrein/actions/runs/51842167284) for pull request 1, commit `199c523`: documents, backend, frontend, browser tests with restore drill, and known vulnerabilities pass. GitHub refuses the dependency review (SETUP-008). `make load` is not part of CI |
+| CI workflow on GitHub | Failed then fixed | Pull request 1. [First run](https://github.com/safrizalaji16/antrein/actions/runs/51842167284): all jobs passed except the dependency review, which GitHub refused. [Second run](https://github.com/safrizalaji16/antrein/actions/runs/51842931440): the dependency review passed, and the frontend job failed because two requests renewed the session twice when everything happened within one millisecond. `src/lib/auth/client.ts` now treats equal times as renewed, and a test with a frozen clock covers it. `make load` is not part of CI |
 | Firefox, Safari, Edge, real phones, screen reader | Not Run | Not available on this machine (TEST-014) |
 
 ### Earlier runs during the bootstrap
@@ -4181,7 +4181,7 @@ These rows record the state of their time.
 - **Must-priority tasks remaining:** 48
 - **Current milestone:** Milestone 6 — Production Readiness. The milestones before it lack only items that need repository settings, a provider or a policy decision.
 - **Rule for dependencies:** a task is `Completed` when its own criteria are proven. A dependency may still be open where only a repository setting, its provider or its approval is missing.
-- **Recommended next task:** the owner decides on ADR-0006 and on the interpretations in `docs/architecture/as-built.md`. In the repository settings, turn on the dependency graph and require the CI checks on `main` (SETUP-008, TEST-015).
+- **Recommended next task:** the owner decides on ADR-0006 and on the interpretations in `docs/architecture/as-built.md`. In the repository settings, require the CI checks on `main` (SETUP-008, TEST-015).
 - **Critical blockers:** ARCH-005: production providers, regions, ownership, recovery goals and budget; expected traffic (PERF-001).
 - **Highest technical risk:** behavior under real traffic and on real devices is unmeasured. Local results do not show production capacity.
 - **Highest product risk:** the target industry, branches and volumes are unconfirmed, and the policies were not yet used with real customers and officers.

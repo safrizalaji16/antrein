@@ -64,7 +64,8 @@ async function withRefreshLock<T>(work: () => Promise<T>): Promise<T> {
  */
 async function refresh(startedAt: number) {
   await withRefreshLock(async () => {
-    if (refreshedAt() > startedAt) return;
+    // Equal counts as renewed: both happened within one millisecond.
+    if (refreshedAt() >= startedAt) return;
     try {
       await exchange("/api/v1/auth/refresh", { method: "POST", headers: { "X-CSRF-Token": await csrfToken() } });
     } catch (cause) {

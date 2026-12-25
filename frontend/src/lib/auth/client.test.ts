@@ -10,7 +10,10 @@ beforeEach(async () => {
   localStorage.clear();
   client = await import("./client");
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 /** An API whose access credential is expired until the refresh endpoint is called. */
 function expiredSession(refresh: () => Response = () => json({ data: {} })) {
@@ -35,7 +38,13 @@ describe("internalExchange", () => {
     expect(calls.find(({ path }) => path.endsWith("/refresh"))?.headers).toMatchObject({ "X-CSRF-Token": "token-csrf" });
   });
 
-  it("shares one refresh between requests that fail together", async () => {
+  // The refresh may finish in the very millisecond in which the other request started.
+  it.each([
+    ["within one millisecond", 0],
+    ["over some time", 1],
+  ])("shares one refresh between requests that fail together %s", async (_, step) => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => (now += step));
     // The browser lock serializes the two; jsdom has no Web Locks, so provide one.
     let tail: Promise<unknown> = Promise.resolve();
     vi.stubGlobal("navigator", { locks: { request: (_: string, work: () => Promise<unknown>) => (tail = tail.then(work, work)) } });
