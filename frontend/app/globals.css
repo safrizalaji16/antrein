@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "../src/styles/slip.css";
+
+/*
+ * Antrein borrows the counter slip: a white top copy and coloured carbon
+ * copies. The colour of a slip is the state of the ticket; everything around
+ * it stays ink on a cool desk. Status is always written out as well.
+ */
+@theme {
+  --color-*: initial;
+  --color-ink: #16214a;
+  --color-ink-soft: #4a5478;
+  --color-ink-lift: #25336b;
+  --color-desk: #e9edf5;
+  --color-paper: #ffffff;
+  --color-rule: #ccd4e5;
+  --color-edge: #7380a3;
+  --color-blue: #cfe3ff;
+  --color-marigold: #ffc21a;
+  --color-green: #bfe8cf;
+  --color-pink: #ffd3df;
+  --color-grey: #dce1eb;
+  --color-alert: #a3123a;
+  --color-alert-lift: #860c2e;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--face-text), ui-sans-serif, system-ui, sans-serif;
+  --font-number: var(--face-number), "Arial Narrow", sans-serif;
+
+  --radius-control: 0.5rem;
+  --radius-sheet: 0.75rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    background: var(--color-desk);
+    color: var(--color-ink);
+  }
+
+  html,
+  body {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.2;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 1;
+  }
+
+  dialog::backdrop {
+    background: rgb(22 33 74 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

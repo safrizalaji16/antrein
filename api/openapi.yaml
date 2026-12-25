@@ -1,0 +1,3136 @@
+openapi: 3.1.1
+info:
+  title: Antrein API
+  version: 1.0.0
+  description: |
+    Contract for the Antrein web application.
+
+    The API is same-origin only. PostgreSQL is authoritative; event streams carry
+    hints and clients refetch the matching resource. Times are UTC and dates are
+    local to the location. Read models that are polled return an ETag.
+  license: {name: Proprietary, identifier: LicenseRef-Proprietary}
+servers:
+- url: https://antrein.localhost
+  description: Local development only. No public deployment is approved.
+tags:
+- {name: Public}
+- {name: Customer tickets}
+- {name: Realtime}
+- {name: Session}
+- {name: Staff}
+- {name: Administration}
+- {name: Reports}
+- {name: Probes}
+paths:
+  /healthz:
+    get:
+      tags: [Probes]
+      operationId: health
+      summary: Process liveness
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Probe'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /readyz:
+    get:
+      tags: [Probes]
+      operationId: ready
+      summary: Database and schema readiness
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Probe'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/locations:
+    get:
+      tags: [Public]
+      operationId: listLocations
+      summary: List active locations
+      parameters:
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PublicLocation'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/locations/{code}/services:
+    get:
+      tags: [Public]
+      operationId: getCatalog
+      summary: Services, dates, capacity, and current wait
+      parameters:
+      - {$ref: '#/components/parameters/Code'}
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Catalog'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/services/{id}/availability:
+    get:
+      tags: [Public]
+      operationId: getAvailability
+      summary: The same read model for one service
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Catalog'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/displays/{code}:
+    get:
+      tags: [Public]
+      operationId: getDisplay
+      summary: Public display state
+      parameters:
+      - {$ref: '#/components/parameters/Code'}
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Display'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/displays/{code}/events:
+    get:
+      tags: [Realtime]
+      operationId: streamDisplay
+      summary: Public display hints
+      parameters:
+      - {$ref: '#/components/parameters/Code'}
+      - {$ref: '#/components/parameters/LastEventId'}
+      responses:
+        '200': {$ref: '#/components/responses/EventStream'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues:
+    post:
+      tags: [Customer tickets]
+      operationId: bookTicket
+      summary: Book a ticket
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BookingInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/IssuedTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}:
+    get:
+      tags: [Customer tickets]
+      operationId: getTicket
+      summary: Read the digital ticket
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Ticket'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}/events:
+    get:
+      tags: [Realtime]
+      operationId: streamTicket
+      summary: Ticket hints
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      - {$ref: '#/components/parameters/LastEventId'}
+      responses:
+        '200': {$ref: '#/components/responses/EventStream'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}/check-in:
+    post:
+      tags: [Customer tickets]
+      operationId: checkInTicket
+      summary: Check in with the on-site QR
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge]
+              additionalProperties: false
+              properties:
+                challenge: {type: string}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Ticket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}/cancel:
+    post:
+      tags: [Customer tickets]
+      operationId: cancelTicket
+      summary: Cancel before being called
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              additionalProperties: false
+              properties:
+                confirm: {type: boolean, const: true}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Ticket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}/notification-preference:
+    put:
+      tags: [Customer tickets]
+      operationId: setNotificationPreference
+      summary: Turn browser notifications on or off for this ticket
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [browserEnabled]
+              additionalProperties: false
+              properties:
+                browserEnabled: {type: boolean}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/queues/{publicId}/notifications/{id}/ack:
+    post:
+      tags: [Customer tickets]
+      operationId: acknowledgeNotification
+      summary: Report what the browser did with a notification
+      parameters:
+      - {$ref: '#/components/parameters/PublicId'}
+      - {$ref: '#/components/parameters/Id'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              additionalProperties: false
+              properties:
+                outcome:
+                  type: string
+                  enum: [DISPLAYED, SUPPRESSED, FAILED]
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/auth/csrf:
+    get:
+      tags: [Session]
+      operationId: getCsrf
+      summary: Issue a CSRF token bound to the session or to the login form
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CsrfToken'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/auth/login:
+    post:
+      tags: [Session]
+      operationId: login
+      summary: Start a session
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              additionalProperties: false
+              properties:
+                login: {type: string}
+                password: {type: string, writeOnly: true}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/auth/session:
+    get:
+      tags: [Session]
+      operationId: getSession
+      summary: Current user and permissions
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Session'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/auth/refresh:
+    post:
+      tags: [Session]
+      operationId: refreshSession
+      summary: Rotate both credentials
+      description: Refresh credentials are single use. Presenting a used one revokes the session family.
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/auth/logout:
+    post:
+      tags: [Session]
+      operationId: logout
+      summary: End this session
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security: []
+  /api/v1/auth/logout-all:
+    post:
+      tags: [Session]
+      operationId: logoutAll
+      summary: End every session of this user
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/auth/password:
+    post:
+      tags: [Session]
+      operationId: changePassword
+      summary: Change the password and end every session
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: {type: string, writeOnly: true}
+                newPassword:
+                  type: string
+                  writeOnly: true
+                  minLength: 12
+                  maxLength: 128
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/locations:
+    get:
+      tags: [Staff]
+      operationId: listStaffLocations
+      summary: Assigned locations
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Location'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/counters:
+    get:
+      tags: [Staff]
+      operationId: listStaffCounters
+      summary: Counters and active sessions at a location
+      parameters:
+      - {$ref: '#/components/parameters/LocationQuery'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Counter'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/counter-sessions:
+    post:
+      tags: [Staff]
+      operationId: openCounterSession
+      summary: Open a counter
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counterId]
+              additionalProperties: false
+              properties:
+                counterId: {type: string, format: uuid}
+                serviceId:
+                  type: [string, 'null']
+                  format: uuid
+                  description: Call only this service.
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CounterSession'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/counter-sessions/{id}/close:
+    post:
+      tags: [Staff]
+      operationId: closeCounterSession
+      summary: Close a counter
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/workspace:
+    get:
+      tags: [Staff]
+      operationId: getWorkspace
+      summary: Everything the counter screen needs
+      parameters:
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Workspace'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/operations:
+    get:
+      tags: [Staff]
+      operationId: getOperations
+      summary: Live state of a location
+      parameters:
+      - {$ref: '#/components/parameters/LocationQuery'}
+      - {$ref: '#/components/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Operations'}
+        '304': {$ref: '#/components/responses/NotModified'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/realtime:
+    get:
+      tags: [Realtime]
+      operationId: streamStaff
+      summary: Location hints for staff
+      parameters:
+      - {$ref: '#/components/parameters/LocationQuery'}
+      - {$ref: '#/components/parameters/LastEventId'}
+      responses:
+        '200': {$ref: '#/components/responses/EventStream'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/locations/{id}/check-in-challenge:
+    get:
+      tags: [Staff]
+      operationId: getCheckInChallenge
+      summary: Issue the rotating check-in challenge shown as a QR code
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CheckInChallenge'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues:
+    get:
+      tags: [Staff]
+      operationId: searchTickets
+      summary: List or search tickets of one local date
+      parameters:
+      - {$ref: '#/components/parameters/LocationQuery'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/PageSize'}
+      - name: date
+        in: query
+        schema: {type: string, format: date}
+        description: Defaults to the location's today.
+      - name: serviceId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: status
+        in: query
+        schema: {type: string}
+        description: Comma-separated statuses.
+      - name: q
+        in: query
+        schema: {type: string}
+        description: Exact queue number, booking code, full phone number, or a whole name word.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, page]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/StaffTicket'}
+                  page:
+                    type: object
+                    required: [nextCursor]
+                    additionalProperties: false
+                    properties:
+                      nextCursor:
+                        type: [string, 'null']
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Staff]
+      operationId: registerWalkIn
+      summary: Register a customer on site
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WalkInInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/WalkInTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/next:
+    post:
+      tags: [Staff]
+      operationId: callNext
+      summary: Call the next eligible ticket
+      description: Returns 204 when nobody is ready. At most one counter can claim a ticket.
+      parameters:
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}:
+    get:
+      tags: [Staff]
+      operationId: getStaffTicket
+      summary: Ticket with its history
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicketDetail'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/check-in:
+    post:
+      tags: [Staff]
+      operationId: assistCheckIn
+      summary: Check in on the customer's behalf
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/recall:
+    post:
+      tags: [Staff]
+      operationId: recallTicket
+      summary: Call again
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/serve:
+    post:
+      tags: [Staff]
+      operationId: serveTicket
+      summary: Start service
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/complete:
+    post:
+      tags: [Staff]
+      operationId: completeTicket
+      summary: Complete service
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                internalNote:
+                  type: string
+                  maxLength: 500
+                  description: Operational note without personal data.
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/skip:
+    post:
+      tags: [Staff]
+      operationId: skipTicket
+      summary: Skip an unanswered ticket
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/restore:
+    post:
+      tags: [Staff]
+      operationId: restoreTicket
+      summary: Call a skipped ticket back
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/no-show:
+    post:
+      tags: [Staff]
+      operationId: markNoShow
+      summary: Mark a restored ticket as absent
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/cancel:
+    post:
+      tags: [Staff]
+      operationId: cancelStaffTicket
+      summary: Cancel with a reason
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/extend-deadline:
+    post:
+      tags: [Staff]
+      operationId: extendDeadline
+      summary: Extend the check-in deadline once
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, minutes]
+              additionalProperties: false
+              properties:
+                reason: {type: string}
+                minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 30
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/reassign:
+    post:
+      tags: [Staff]
+      operationId: reassignTicket
+      summary: Move a called ticket to another open counter
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, targetSessionId]
+              additionalProperties: false
+              properties:
+                reason: {type: string}
+                targetSessionId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/StaffTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/staff/queues/{id}/rotate-token:
+    post:
+      tags: [Staff]
+      operationId: rotateTicketLink
+      summary: Replace a lost or leaked ticket link
+      description: The old link stops working immediately. Verify the customer first.
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: {type: string, description: Catalogued reason code.}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/WalkInTicket'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/locations:
+    get:
+      tags: [Administration]
+      operationId: listAdminLocations
+      summary: List locations in scope
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Location'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Administration]
+      operationId: createLocation
+      summary: Create a location
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LocationInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Location'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/locations/{id}:
+    put:
+      tags: [Administration]
+      operationId: updateLocation
+      summary: Replace editable fields
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LocationInput'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Location'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/services:
+    get:
+      tags: [Administration]
+      operationId: listAdminServices
+      summary: List services in scope
+      parameters:
+      - {$ref: '#/components/parameters/LocationFilter'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Service'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Administration]
+      operationId: createService
+      summary: Create a service
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServiceInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Service'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/services/{id}:
+    put:
+      tags: [Administration]
+      operationId: updateService
+      summary: Replace editable fields
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServiceInput'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Service'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/counters:
+    get:
+      tags: [Administration]
+      operationId: listAdminCounters
+      summary: List counters in scope
+      parameters:
+      - {$ref: '#/components/parameters/LocationFilter'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Counter'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Administration]
+      operationId: createCounter
+      summary: Create a counter
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CounterInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Counter'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/counters/{id}:
+    put:
+      tags: [Administration]
+      operationId: updateCounter
+      summary: Replace editable fields
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CounterInput'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Counter'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/users:
+    get:
+      tags: [Administration]
+      operationId: listAdminUsers
+      summary: List users in scope
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Administration]
+      operationId: createUser
+      summary: Create a user
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/users/{id}:
+    put:
+      tags: [Administration]
+      operationId: updateUser
+      summary: Replace editable fields
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserInput'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/User'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/users/{id}/reset-password:
+    post:
+      tags: [Administration]
+      operationId: resetPassword
+      summary: Set a new password and end the user's sessions
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: {type: string, writeOnly: true}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/roles:
+    get:
+      tags: [Administration]
+      operationId: listRoles
+      summary: Roles and their permissions
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Role'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/services/{id}/schedule:
+    get:
+      tags: [Administration]
+      operationId: getSchedule
+      summary: Weekly schedule
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Schedule'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    put:
+      tags: [Administration]
+      operationId: replaceSchedule
+      summary: Replace the weekly schedule
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Schedule'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Schedule'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/holidays:
+    get:
+      tags: [Administration]
+      operationId: listHolidays
+      summary: Upcoming date exceptions
+      parameters:
+      - {$ref: '#/components/parameters/LocationQuery'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Holiday'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+    post:
+      tags: [Administration]
+      operationId: createHoliday
+      summary: Close or adjust one date
+      description: Supervisors may only close or tighten a date.
+      parameters:
+      - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/HolidayInput'}
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/CreatedHoliday'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/admin/holidays/{id}:
+    delete:
+      tags: [Administration]
+      operationId: deleteHoliday
+      summary: Remove a date exception
+      parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/reports/queues:
+    get:
+      tags: [Reports]
+      operationId: getReport
+      summary: Operational report
+      description: Officers receive only their own work.
+      parameters:
+      - {$ref: '#/components/parameters/LocationFilter'}
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+        required: true
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+        required: true
+      - name: serviceId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: officerId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: status
+        in: query
+        schema: {$ref: '#/components/schemas/TicketStatus'}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data: {$ref: '#/components/schemas/Report'}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/reports/queues.csv:
+    get:
+      tags: [Reports]
+      operationId: exportReport
+      summary: Export daily totals as CSV
+      parameters:
+      - {$ref: '#/components/parameters/LocationFilter'}
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+        required: true
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+        required: true
+      - name: serviceId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: officerId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: status
+        in: query
+        schema: {$ref: '#/components/schemas/TicketStatus'}
+      responses:
+        '200':
+          description: UTF-8 CSV without personal data. Every export is audited.
+          content:
+            text/csv:
+              schema: {type: string}
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+  /api/v1/audit-logs:
+    get:
+      tags: [Reports]
+      operationId: searchAudit
+      summary: Search the audit trail in scope
+      parameters:
+      - {$ref: '#/components/parameters/LocationFilter'}
+      - {$ref: '#/components/parameters/Cursor'}
+      - {$ref: '#/components/parameters/PageSize'}
+      - name: action
+        in: query
+        schema: {type: string}
+      - name: entityType
+        in: query
+        schema: {type: string}
+      - name: actorId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: from
+        in: query
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, page]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/AuditRecord'}
+                  page:
+                    type: object
+                    required: [nextCursor]
+                    additionalProperties: false
+                    properties:
+                      nextCursor:
+                        type: [string, 'null']
+        default: {$ref: '#/components/responses/Failure'}
+      security:
+      - session: []
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-antrein-access
+      description: Opaque access credential. Mutations also need the CSRF header and a same-origin request.
+  parameters:
+    PublicId:
+      name: publicId
+      in: path
+      required: true
+      schema: {type: string}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    Code:
+      name: code
+      in: path
+      required: true
+      schema: {type: string}
+      description: Public location code.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9_-]{8,128}$'}
+      description: One key per user intent. A replay within 24 hours returns the original result; different content returns IDEMPOTENCY_CONFLICT.
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: {type: string}
+      description: Must equal the readable CSRF cookie.
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      schema: {type: string}
+    LocationQuery:
+      name: locationId
+      in: query
+      required: true
+      schema: {type: string, format: uuid}
+    LocationFilter:
+      name: locationId
+      in: query
+      schema: {type: string, format: uuid}
+    Cursor:
+      name: cursor
+      in: query
+      schema: {type: string}
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+    LastEventId:
+      name: lastEventId
+      in: query
+      schema: {type: string, format: uuid}
+      description: Same meaning as the Last-Event-ID header; both must agree.
+  responses:
+    NoContent: {description: Done; no body.}
+    NotModified: {description: The ETag still matches.}
+    Failure:
+      description: A validation, permission, state, or server failure.
+      headers:
+        Retry-After:
+          schema: {type: integer}
+          description: Seconds to wait, on 429 and 503.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    EventStream:
+      description: Hints that something changed. Refetch the REST resource after each one.
+      content:
+        text/event-stream:
+          schema: {type: string}
+  schemas:
+    TicketStatus:
+      type: string
+      enum: [BOOKED, CHECKED_IN, CALLED, SERVING, COMPLETED, SKIPPED, CANCELLED, NO_SHOW, EXPIRED]
+      description: Clients never assign a status. They call an intent operation.
+    Source:
+      type: string
+      enum: [ONLINE, WALK_IN]
+    RecordStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+    DateState:
+      type: string
+      enum: [OPEN, FULL, REGISTRATION_CLOSED, CLOSED]
+    EstimateFlag:
+      type: string
+      enum: [NO_ACTIVE_COUNTER, MAY_EXCEED_CLOSING]
+      description: Why an estimate is missing or may not be reached today.
+    Error:
+      type: object
+      description: Every failure uses this envelope. Messages are safe to show to people.
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: object
+          required: [code, message, details, requestId]
+          additionalProperties: false
+          properties:
+            code: {type: string, description: Stable machine-readable code.}
+            message: {type: string, description: Indonesian text that says what happened and what to do next.}
+            details:
+              type: [object, 'null']
+              additionalProperties: {type: string}
+              description: Field name to message.
+            requestId: {type: string, format: uuid}
+    Field:
+      type: object
+      description: A structured registration question. Free text is not offered because PRIVACY_POLICY_V1 forbids it.
+      required: [key, label, type, required, purpose]
+      additionalProperties: false
+      properties:
+        key: {type: string}
+        label: {type: string}
+        type:
+          type: string
+          enum: [SELECT, NUMBER, BOOLEAN]
+        required: {type: boolean}
+        options:
+          type: array
+          items: {type: string}
+        min: {type: integer}
+        max: {type: integer}
+        purpose: {type: string}
+    CsrfToken:
+      type: object
+      required: [csrfToken]
+      additionalProperties: false
+      properties:
+        csrfToken: {type: string}
+    Session:
+      type: object
+      required: [user, permissions, globalScope, locationIds, expiresAt]
+      additionalProperties: false
+      properties:
+        user:
+          type: object
+          required: [id, name, login, role, roleName]
+          additionalProperties: false
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+            login: {type: string}
+            role:
+              type: string
+              enum: [OFFICER, SUPERVISOR, LOCATION_ADMIN, ADMIN]
+            roleName: {type: string}
+        permissions:
+          type: array
+          items: {type: string}
+        globalScope: {type: boolean}
+        locationIds:
+          type: array
+          items: {type: string, format: uuid}
+        expiresAt:
+          type: string
+          format: date-time
+          description: Expiry of the access credential, not of the session.
+    PublicLocation:
+      type: object
+      required: [code, name, address, timezone, contact, arrivalInstructions]
+      additionalProperties: false
+      properties:
+        code: {type: string}
+        name: {type: string}
+        address: {type: string}
+        timezone: {type: string, description: IANA time zone.}
+        contact: {type: string}
+        arrivalInstructions: {type: string}
+    Location:
+      type: object
+      required: [id, code, name, address, timezone, contact, arrivalInstructions, allowMultiServiceTickets, displayRecentLimit, status]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        address: {type: string}
+        timezone: {type: string, description: IANA time zone.}
+        contact: {type: string}
+        arrivalInstructions: {type: string}
+        allowMultiServiceTickets: {type: boolean}
+        displayRecentLimit:
+          type: integer
+          minimum: 1
+          maximum: 20
+        status: {$ref: '#/components/schemas/RecordStatus'}
+    LocationInput:
+      type: object
+      description: The code cannot change after creation because public links contain it.
+      required: [name, timezone, displayRecentLimit]
+      additionalProperties: false
+      properties:
+        code: {type: string}
+        name: {type: string}
+        address: {type: string}
+        timezone: {type: string, description: IANA time zone.}
+        contact: {type: string}
+        arrivalInstructions: {type: string}
+        allowMultiServiceTickets: {type: boolean}
+        displayRecentLimit:
+          type: integer
+          minimum: 1
+          maximum: 20
+        status: {$ref: '#/components/schemas/RecordStatus'}
+    OpeningHours:
+      type: object
+      required: [weekday, startTime, endTime]
+      additionalProperties: false
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 'ISO 8601: 1 is Monday.'
+        startTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        endTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+    DateAvailability:
+      type: object
+      required: [date, state, capacity, remaining, startAt, endAt, registrationClosesAt, note]
+      additionalProperties: false
+      properties:
+        date: {type: string, format: date}
+        state: {$ref: '#/components/schemas/DateState'}
+        capacity: {type: integer}
+        remaining: {type: integer}
+        startAt:
+          type: [string, 'null']
+          format: date-time
+        endAt:
+          type: [string, 'null']
+          format: date-time
+        registrationClosesAt:
+          type: [string, 'null']
+          format: date-time
+        note:
+          type: [string, 'null']
+    Wait:
+      type: object
+      description: An estimate, never an appointment.
+      required: [ahead, minutes, activeCounters, flags]
+      additionalProperties: false
+      properties:
+        ahead: {type: integer}
+        minutes:
+          type: [integer, 'null']
+        activeCounters: {type: integer}
+        flags:
+          type: array
+          items: {$ref: '#/components/schemas/EstimateFlag'}
+    CatalogService:
+      type: object
+      required: [id, code, name, description, requirements, expectedDurationMinutes, fields, hours, dates, today, wait]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string}
+        name: {type: string}
+        description: {type: string}
+        requirements: {type: string}
+        expectedDurationMinutes: {type: integer}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/Field'}
+        hours:
+          type: array
+          items: {$ref: '#/components/schemas/OpeningHours'}
+        dates:
+          type: array
+          items: {$ref: '#/components/schemas/DateAvailability'}
+        today: {$ref: '#/components/schemas/DateAvailability'}
+        wait: {$ref: '#/components/schemas/Wait'}
+    Catalog:
+      type: object
+      required: [location, consentVersion, services]
+      additionalProperties: false
+      properties:
+        location: {$ref: '#/components/schemas/PublicLocation'}
+        consentVersion: {type: string}
+        services:
+          type: array
+          items: {$ref: '#/components/schemas/CatalogService'}
+    BookingInput:
+      type: object
+      required: [serviceId, visitDate, fullName, phone, consent, consentVersion]
+      additionalProperties: false
+      properties:
+        serviceId: {type: string, format: uuid}
+        visitDate: {type: string, format: date}
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone: {type: string, description: Indonesian mobile or international number; normalized to E.164.}
+        fields:
+          type: object
+          additionalProperties: true
+          description: Answers keyed by field key.
+        consent: {type: boolean, const: true}
+        consentVersion: {type: string}
+    WalkInInput:
+      type: object
+      required: [serviceId, visitDate, fullName, phone, consent, consentVersion]
+      additionalProperties: false
+      properties:
+        serviceId: {type: string, format: uuid}
+        visitDate: {type: string, format: date}
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone: {type: string, description: Indonesian mobile or international number; normalized to E.164.}
+        fields:
+          type: object
+          additionalProperties: true
+          description: Answers keyed by field key.
+        consent: {type: boolean, const: true}
+        consentVersion: {type: string}
+        checkIn:
+          type: boolean
+          description: Also check in when the window is already open. Otherwise the ticket stays BOOKED.
+    Alert:
+      type: object
+      required: [id, kind, occurredAt, browserIntentId]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        kind:
+          type: string
+          enum: [NEAR_TURN_FIVE, NEAR_TURN_TWO, CALLED, SKIPPED, CANCELLED, COMPLETED]
+        occurredAt: {type: string, format: date-time}
+        browserIntentId:
+          type: [string, 'null']
+          format: uuid
+          description: Present while an opted-in OS notification is undelivered. Acknowledge it once.
+    Ticket:
+      type: object
+      description: The public digital ticket. It never contains the customer's name or phone number.
+      required:
+      - queueNumber
+      - bookingCode
+      - status
+      - statusReason
+      - source
+      - visitDate
+      - location
+      - service
+      - bookedAt
+      - checkedInAt
+      - servingAt
+      - completedAt
+      - endedAt
+      - checkIn
+      - queue
+      - call
+      - restoreUntil
+      - canCancel
+      - alerts
+      - version
+      additionalProperties: false
+      properties:
+        queueNumber: {type: string}
+        bookingCode: {type: string, description: Short code for staff lookup. It grants no access.}
+        status: {$ref: '#/components/schemas/TicketStatus'}
+        statusReason:
+          type: [string, 'null']
+        source: {$ref: '#/components/schemas/Source'}
+        visitDate: {type: string, format: date}
+        location: {$ref: '#/components/schemas/PublicLocation'}
+        service:
+          type: object
+          required: [id, name, requirements, startAt, endAt]
+          additionalProperties: false
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+            requirements: {type: string}
+            startAt: {type: string, format: date-time}
+            endAt: {type: string, format: date-time}
+        bookedAt: {type: string, format: date-time}
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
+        servingAt:
+          type: [string, 'null']
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        checkIn:
+          type: object
+          required: [opensAt, deadlineAt, deadlineRevision, mechanisms]
+          additionalProperties: false
+          properties:
+            opensAt: {type: string, format: date-time}
+            deadlineAt:
+              type: string
+              format: date-time
+              description: Exclusive. It is never moved earlier after issuance.
+            deadlineRevision: {type: integer}
+            mechanisms:
+              type: array
+              items:
+                type: string
+                enum: [LOCATION_QR, STAFF_ASSISTED]
+        queue:
+          anyOf:
+          - {$ref: '#/components/schemas/TicketQueue'}
+          - {type: 'null'}
+        call:
+          anyOf:
+          - {$ref: '#/components/schemas/TicketCall'}
+          - {type: 'null'}
+        restoreUntil:
+          type: [string, 'null']
+          format: date-time
+        canCancel: {type: boolean}
+        alerts:
+          type: object
+          required: [browserEnabled, recent]
+          additionalProperties: false
+          properties:
+            browserEnabled: {type: boolean}
+            recent:
+              type: array
+              items: {$ref: '#/components/schemas/Alert'}
+        version: {type: integer}
+    TicketQueue:
+      type: object
+      required: [ahead, estimatedCallAt, activeCounters, flags, current]
+      additionalProperties: false
+      properties:
+        ahead: {type: integer}
+        estimatedCallAt:
+          type: [string, 'null']
+          format: date-time
+          description: Estimate rounded up to a minute; null without an active counter.
+        activeCounters: {type: integer}
+        flags:
+          type: array
+          items: {$ref: '#/components/schemas/EstimateFlag'}
+        current:
+          type: array
+          items:
+            type: object
+            required: [number, counterNumber, status]
+            additionalProperties: false
+            properties:
+              number: {type: string}
+              counterNumber: {type: integer}
+              status: {$ref: '#/components/schemas/TicketStatus'}
+    TicketCall:
+      type: object
+      required: [callId, callNumber, counterNumber, counterName, calledAt]
+      additionalProperties: false
+      properties:
+        callId: {type: string, format: uuid}
+        callNumber: {type: integer}
+        counterNumber: {type: integer}
+        counterName: {type: string}
+        calledAt: {type: string, format: date-time}
+    IssuedTicket:
+      type: object
+      required: [publicId, ticket]
+      additionalProperties: false
+      properties:
+        publicId:
+          type: string
+          description: 256-bit bearer capability. It is returned once and stored only as a digest.
+        ticket: {$ref: '#/components/schemas/Ticket'}
+    DisplayCall:
+      type: object
+      required: [callId, number, counterNumber, counterName, status, callNumber, calledAt]
+      additionalProperties: false
+      properties:
+        callId: {type: string, format: uuid}
+        number: {type: string}
+        counterNumber: {type: integer}
+        counterName: {type: string}
+        status: {$ref: '#/components/schemas/TicketStatus'}
+        callNumber: {type: integer}
+        calledAt: {type: string, format: date-time}
+    Display:
+      type: object
+      description: Queue numbers and counters only.
+      required: [location, current, recent]
+      additionalProperties: false
+      properties:
+        location:
+          type: object
+          required: [code, name, timezone]
+          additionalProperties: false
+          properties:
+            code: {type: string}
+            name: {type: string}
+            timezone: {type: string}
+        current:
+          type: array
+          items: {$ref: '#/components/schemas/DisplayCall'}
+        recent:
+          type: array
+          items: {$ref: '#/components/schemas/DisplayCall'}
+    TicketCounter:
+      type: object
+      required: [sessionId, number, name]
+      additionalProperties: false
+      properties:
+        sessionId: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+    StaffTicket:
+      type: object
+      description: Staff see an alias and a masked phone number. `actions` lists what this user may do now; the server checks again.
+      required:
+      - id
+      - queueNumber
+      - bookingCode
+      - customerAlias
+      - maskedPhone
+      - status
+      - statusReason
+      - source
+      - locationId
+      - serviceId
+      - serviceName
+      - visitDate
+      - counter
+      - bookedAt
+      - checkInOpensAt
+      - checkInDeadlineAt
+      - checkedInAt
+      - lastCalledAt
+      - servingAt
+      - endedAt
+      - durationSeconds
+      - calls
+      - restoreUntil
+      - fields
+      - internalNote
+      - actions
+      - version
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        queueNumber: {type: string}
+        bookingCode: {type: string}
+        customerAlias: {type: string}
+        maskedPhone: {type: string}
+        status: {$ref: '#/components/schemas/TicketStatus'}
+        statusReason:
+          type: [string, 'null']
+        source: {$ref: '#/components/schemas/Source'}
+        locationId: {type: string, format: uuid}
+        serviceId: {type: string, format: uuid}
+        serviceName: {type: string}
+        visitDate: {type: string, format: date}
+        counter:
+          anyOf:
+          - {$ref: '#/components/schemas/TicketCounter'}
+          - {type: 'null'}
+        bookedAt: {type: string, format: date-time}
+        checkInOpensAt: {type: string, format: date-time}
+        checkInDeadlineAt: {type: string, format: date-time}
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
+        lastCalledAt:
+          type: [string, 'null']
+          format: date-time
+        servingAt:
+          type: [string, 'null']
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        durationSeconds:
+          type: [integer, 'null']
+        calls:
+          type: object
+          required: [total, inCycle, limit, restored, nextRecallAt]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            inCycle: {type: integer}
+            limit: {type: integer}
+            restored: {type: boolean}
+            nextRecallAt:
+              type: [string, 'null']
+              format: date-time
+        restoreUntil:
+          type: [string, 'null']
+          format: date-time
+        fields: {type: object, additionalProperties: true}
+        internalNote:
+          type: [string, 'null']
+        actions:
+          type: array
+          items:
+            type: string
+            enum: [check-in, cancel, extend-deadline, serve, recall, skip, no-show, reassign, complete, restore, rotate-token]
+        version: {type: integer}
+    HistoryEntry:
+      type: object
+      required: [type, previousStatus, newStatus, actorType, actorName, reason, counterNumber, occurredAt]
+      additionalProperties: false
+      properties:
+        type: {type: string}
+        previousStatus:
+          anyOf:
+          - {$ref: '#/components/schemas/TicketStatus'}
+          - {type: 'null'}
+        newStatus: {$ref: '#/components/schemas/TicketStatus'}
+        actorType:
+          type: string
+          enum: [customer, user, system]
+        actorName:
+          type: [string, 'null']
+        reason:
+          type: [string, 'null']
+        counterNumber:
+          type: [integer, 'null']
+        occurredAt: {type: string, format: date-time}
+    StaffTicketDetail:
+      type: object
+      required:
+      - id
+      - queueNumber
+      - bookingCode
+      - customerAlias
+      - maskedPhone
+      - status
+      - statusReason
+      - source
+      - locationId
+      - serviceId
+      - serviceName
+      - visitDate
+      - counter
+      - bookedAt
+      - checkInOpensAt
+      - checkInDeadlineAt
+      - checkedInAt
+      - lastCalledAt
+      - servingAt
+      - endedAt
+      - durationSeconds
+      - calls
+      - restoreUntil
+      - fields
+      - internalNote
+      - actions
+      - version
+      - history
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        queueNumber: {type: string}
+        bookingCode: {type: string}
+        customerAlias: {type: string}
+        maskedPhone: {type: string}
+        status: {$ref: '#/components/schemas/TicketStatus'}
+        statusReason:
+          type: [string, 'null']
+        source: {$ref: '#/components/schemas/Source'}
+        locationId: {type: string, format: uuid}
+        serviceId: {type: string, format: uuid}
+        serviceName: {type: string}
+        visitDate: {type: string, format: date}
+        counter:
+          anyOf:
+          - {$ref: '#/components/schemas/TicketCounter'}
+          - {type: 'null'}
+        bookedAt: {type: string, format: date-time}
+        checkInOpensAt: {type: string, format: date-time}
+        checkInDeadlineAt: {type: string, format: date-time}
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
+        lastCalledAt:
+          type: [string, 'null']
+          format: date-time
+        servingAt:
+          type: [string, 'null']
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        durationSeconds:
+          type: [integer, 'null']
+        calls:
+          type: object
+          required: [total, inCycle, limit, restored, nextRecallAt]
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            inCycle: {type: integer}
+            limit: {type: integer}
+            restored: {type: boolean}
+            nextRecallAt:
+              type: [string, 'null']
+              format: date-time
+        restoreUntil:
+          type: [string, 'null']
+          format: date-time
+        fields: {type: object, additionalProperties: true}
+        internalNote:
+          type: [string, 'null']
+        actions:
+          type: array
+          items:
+            type: string
+            enum: [check-in, cancel, extend-deadline, serve, recall, skip, no-show, reassign, complete, restore, rotate-token]
+        version: {type: integer}
+        history:
+          type: array
+          items: {$ref: '#/components/schemas/HistoryEntry'}
+    WalkInTicket:
+      type: object
+      required: [publicId, ticket]
+      additionalProperties: false
+      properties:
+        publicId: {type: string}
+        ticket: {$ref: '#/components/schemas/StaffTicket'}
+    WorkspaceSession:
+      type: object
+      required: [id, counterId, counterNumber, counterName, locationId, locationName, locationCode, timezone, serviceId, services, openedAt]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        counterId: {type: string, format: uuid}
+        counterNumber: {type: integer}
+        counterName: {type: string}
+        locationId: {type: string, format: uuid}
+        locationName: {type: string}
+        locationCode: {type: string}
+        timezone: {type: string}
+        serviceId:
+          type: [string, 'null']
+          format: uuid
+        services:
+          type: array
+          items:
+            type: object
+            required: [id, name]
+            additionalProperties: false
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+        openedAt: {type: string, format: date-time}
+    Workspace:
+      type: object
+      required: [session, current, ready, skipped, counts, progress]
+      additionalProperties: false
+      properties:
+        session:
+          anyOf:
+          - {$ref: '#/components/schemas/WorkspaceSession'}
+          - {type: 'null'}
+        current:
+          anyOf:
+          - {$ref: '#/components/schemas/StaffTicket'}
+          - {type: 'null'}
+        ready:
+          type: array
+          items: {$ref: '#/components/schemas/StaffTicket'}
+        skipped:
+          type: array
+          items: {$ref: '#/components/schemas/StaffTicket'}
+        counts:
+          type: object
+          required: [ready, booked]
+          additionalProperties: false
+          properties:
+            ready: {type: integer}
+            booked: {type: integer}
+        progress:
+          type: object
+          required: [completed, averageSeconds]
+          additionalProperties: false
+          properties:
+            completed: {type: integer}
+            averageSeconds: {type: integer}
+    OperationsService:
+      type: object
+      required:
+      - id
+      - name
+      - state
+      - capacity
+      - consumed
+      - counts
+      - activeCounters
+      - estimatedMinutes
+      - medianServiceMinutes
+      - oldestWaitingSince
+      - endAt
+      - flags
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        state: {$ref: '#/components/schemas/DateState'}
+        capacity: {type: integer}
+        consumed: {type: integer}
+        counts:
+          type: object
+          additionalProperties: {type: integer}
+        activeCounters: {type: integer}
+        estimatedMinutes:
+          type: [integer, 'null']
+        medianServiceMinutes:
+          type: [number, 'null']
+        oldestWaitingSince:
+          type: [string, 'null']
+          format: date-time
+        endAt:
+          type: [string, 'null']
+          format: date-time
+        flags:
+          type: array
+          items: {$ref: '#/components/schemas/EstimateFlag'}
+    OperationsCounter:
+      type: object
+      required: [id, number, name, sessionId, officerName, openedAt, serviceIds, ticket]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+        sessionId:
+          type: [string, 'null']
+          format: uuid
+        officerName:
+          type: [string, 'null']
+        openedAt:
+          type: [string, 'null']
+          format: date-time
+        serviceIds:
+          type: array
+          items: {type: string, format: uuid}
+        ticket:
+          anyOf:
+          - {$ref: '#/components/schemas/StaffTicket'}
+          - {type: 'null'}
+    Operations:
+      type: object
+      required: [date, timezone, totals, services, counters, skipped]
+      additionalProperties: false
+      properties:
+        date: {type: string, format: date}
+        timezone: {type: string}
+        totals:
+          type: object
+          additionalProperties: {type: integer}
+        services:
+          type: array
+          items: {$ref: '#/components/schemas/OperationsService'}
+        counters:
+          type: array
+          items: {$ref: '#/components/schemas/OperationsCounter'}
+        skipped:
+          type: array
+          items: {$ref: '#/components/schemas/StaffTicket'}
+    CheckInChallenge:
+      type: object
+      required: [challenge, expiresAt]
+      additionalProperties: false
+      properties:
+        challenge: {type: string, description: Signed location challenge without personal data.}
+        expiresAt: {type: string, format: date-time}
+    Service:
+      type: object
+      required:
+      - id
+      - locationId
+      - code
+      - prefix
+      - name
+      - description
+      - requirements
+      - expectedDurationMinutes
+      - dailyCapacity
+      - bookingHorizonDays
+      - registrationCutoffMinutes
+      - checkInOpensBeforeMinutes
+      - arrivalToleranceMinutes
+      - fields
+      - status
+      - activeTickets
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        locationId: {type: string, format: uuid}
+        code: {type: string}
+        prefix: {type: string}
+        name: {type: string}
+        description: {type: string}
+        requirements: {type: string}
+        expectedDurationMinutes:
+          type: integer
+          minimum: 1
+          maximum: 480
+        dailyCapacity: {type: integer, minimum: 1}
+        bookingHorizonDays:
+          type: integer
+          minimum: 0
+          maximum: 30
+          description: Selectable local dates counting today; 0 allows walk-ins only.
+        registrationCutoffMinutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+        checkInOpensBeforeMinutes: {type: integer, minimum: 0}
+        arrivalToleranceMinutes: {type: integer, minimum: 0}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/Field'}
+        status: {$ref: '#/components/schemas/RecordStatus'}
+        activeTickets: {type: integer}
+    ServiceInput:
+      type: object
+      required:
+      - prefix
+      - name
+      - expectedDurationMinutes
+      - dailyCapacity
+      - bookingHorizonDays
+      - registrationCutoffMinutes
+      - checkInOpensBeforeMinutes
+      - arrivalToleranceMinutes
+      additionalProperties: false
+      properties:
+        locationId: {type: string, format: uuid}
+        code: {type: string}
+        prefix: {type: string}
+        name: {type: string}
+        description: {type: string}
+        requirements: {type: string}
+        expectedDurationMinutes:
+          type: integer
+          minimum: 1
+          maximum: 480
+        dailyCapacity: {type: integer, minimum: 1}
+        bookingHorizonDays:
+          type: integer
+          minimum: 0
+          maximum: 30
+          description: Selectable local dates counting today; 0 allows walk-ins only.
+        registrationCutoffMinutes:
+          type: integer
+          minimum: 0
+          maximum: 240
+        checkInOpensBeforeMinutes: {type: integer, minimum: 0}
+        arrivalToleranceMinutes: {type: integer, minimum: 0}
+        fields:
+          type: array
+          items: {$ref: '#/components/schemas/Field'}
+        status: {$ref: '#/components/schemas/RecordStatus'}
+    ScheduleDay:
+      type: object
+      required: [weekday, startTime, endTime]
+      additionalProperties: false
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+        startTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        endTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'}
+        capacity:
+          type: [integer, 'null']
+    Schedule:
+      type: object
+      description: One opening window per weekday. A missing weekday is closed.
+      required: [days]
+      additionalProperties: false
+      properties:
+        days:
+          type: array
+          items: {$ref: '#/components/schemas/ScheduleDay'}
+    Holiday:
+      type: object
+      required: [id, locationId, serviceId, serviceName, date, kind, startTime, endTime, capacity, publicNote, createdByAdmin]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        locationId: {type: string, format: uuid}
+        serviceId:
+          type: [string, 'null']
+          format: uuid
+        serviceName:
+          type: [string, 'null']
+        date: {type: string, format: date}
+        kind:
+          type: string
+          enum: [CLOSED, REGISTRATION_CLOSED, OVERRIDE]
+        startTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        endTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        capacity:
+          type: [integer, 'null']
+        publicNote: {type: string}
+        createdByAdmin: {type: boolean}
+    CreatedHoliday:
+      type: object
+      required:
+      - id
+      - locationId
+      - serviceId
+      - serviceName
+      - date
+      - kind
+      - startTime
+      - endTime
+      - capacity
+      - publicNote
+      - createdByAdmin
+      - affectedTickets
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        locationId: {type: string, format: uuid}
+        serviceId:
+          type: [string, 'null']
+          format: uuid
+        serviceName:
+          type: [string, 'null']
+        date: {type: string, format: date}
+        kind:
+          type: string
+          enum: [CLOSED, REGISTRATION_CLOSED, OVERRIDE]
+        startTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        endTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        capacity:
+          type: [integer, 'null']
+        publicNote: {type: string}
+        createdByAdmin: {type: boolean}
+        affectedTickets: {type: integer, description: Active tickets on that date. They are not cancelled automatically.}
+    HolidayInput:
+      type: object
+      required: [locationId, date, kind, reason]
+      additionalProperties: false
+      properties:
+        locationId: {type: string, format: uuid}
+        serviceId:
+          type: [string, 'null']
+          format: uuid
+          description: Omit for the whole location.
+        date: {type: string, format: date}
+        kind:
+          type: string
+          enum: [CLOSED, REGISTRATION_CLOSED, OVERRIDE]
+        startTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        endTime:
+          type: [string, 'null']
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        capacity:
+          type: [integer, 'null']
+        publicNote: {type: string, maxLength: 120}
+        reason: {type: string}
+    CounterSession:
+      type: object
+      required: [id, counterId, counterNumber, counterName, locationId, officerName, serviceId, serviceIds, openedAt, busy]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        counterId: {type: string, format: uuid}
+        counterNumber: {type: integer}
+        counterName: {type: string}
+        locationId: {type: string, format: uuid}
+        officerName: {type: string}
+        serviceId:
+          type: [string, 'null']
+          format: uuid
+        serviceIds:
+          type: array
+          items: {type: string, format: uuid}
+        openedAt: {type: string, format: date-time}
+        busy: {type: boolean}
+    Counter:
+      type: object
+      required: [id, locationId, number, name, status, serviceIds, session]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        locationId: {type: string, format: uuid}
+        number: {type: integer}
+        name: {type: string}
+        status: {$ref: '#/components/schemas/RecordStatus'}
+        serviceIds:
+          type: array
+          items: {type: string, format: uuid}
+        session:
+          anyOf:
+          - {$ref: '#/components/schemas/CounterSession'}
+          - {type: 'null'}
+    CounterInput:
+      type: object
+      required: [number, name, serviceIds]
+      additionalProperties: false
+      properties:
+        locationId: {type: string, format: uuid}
+        number:
+          type: integer
+          minimum: 1
+          maximum: 999
+        name: {type: string}
+        status: {$ref: '#/components/schemas/RecordStatus'}
+        serviceIds:
+          type: array
+          items: {type: string, format: uuid}
+    User:
+      type: object
+      required: [id, name, login, role, roleName, status, locationIds, lastLoginAt, createdAt]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        login: {type: string}
+        role:
+          type: string
+          enum: [OFFICER, SUPERVISOR, LOCATION_ADMIN, ADMIN]
+        roleName: {type: string}
+        status: {$ref: '#/components/schemas/RecordStatus'}
+        locationIds:
+          type: array
+          items: {type: string, format: uuid}
+        lastLoginAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt: {type: string, format: date-time}
+    UserInput:
+      type: object
+      required: [name, login, role, locationIds]
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        login: {type: string}
+        role:
+          type: string
+          enum: [OFFICER, SUPERVISOR, LOCATION_ADMIN, ADMIN]
+        status: {$ref: '#/components/schemas/RecordStatus'}
+        locationIds:
+          type: array
+          items: {type: string, format: uuid}
+        password:
+          type: string
+          description: Required when creating; ignored when updating.
+          writeOnly: true
+    Role:
+      type: object
+      required: [code, name, globalScope, permissions]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum: [OFFICER, SUPERVISOR, LOCATION_ADMIN, ADMIN]
+        name: {type: string}
+        globalScope: {type: boolean}
+        permissions:
+          type: array
+          items: {type: string}
+    ReportMeasures:
+      type: object
+      required:
+      - created
+      - online
+      - walkIn
+      - completed
+      - cancelled
+      - skipped
+      - noShow
+      - expired
+      - averageWaitSeconds
+      - medianWaitSeconds
+      - averageServiceSeconds
+      - medianServiceSeconds
+      - medianEstimateErrorSeconds
+      - capacity
+      - consumed
+      - utilization
+      - noShowRate
+      additionalProperties: false
+      properties:
+        created: {type: integer}
+        online: {type: integer}
+        walkIn: {type: integer}
+        completed: {type: integer}
+        cancelled: {type: integer}
+        skipped: {type: integer}
+        noShow: {type: integer}
+        expired: {type: integer}
+        averageWaitSeconds:
+          type: [integer, 'null']
+        medianWaitSeconds:
+          type: [integer, 'null']
+        averageServiceSeconds:
+          type: [integer, 'null']
+        medianServiceSeconds:
+          type: [integer, 'null']
+        medianEstimateErrorSeconds:
+          type: [integer, 'null']
+          description: Median distance between the call time estimated at check-in and the first call.
+        capacity: {type: integer}
+        consumed: {type: integer}
+        utilization:
+          type: [number, 'null']
+        noShowRate:
+          type: [number, 'null']
+    ReportDay:
+      type: object
+      required:
+      - date
+      - locationName
+      - serviceId
+      - serviceName
+      - created
+      - online
+      - walkIn
+      - completed
+      - cancelled
+      - skipped
+      - noShow
+      - expired
+      - averageWaitSeconds
+      - medianWaitSeconds
+      - averageServiceSeconds
+      - medianServiceSeconds
+      - medianEstimateErrorSeconds
+      - capacity
+      - consumed
+      - utilization
+      - noShowRate
+      additionalProperties: false
+      properties:
+        date: {type: string, format: date}
+        locationName: {type: string}
+        serviceId: {type: string, format: uuid}
+        serviceName: {type: string}
+        created: {type: integer}
+        online: {type: integer}
+        walkIn: {type: integer}
+        completed: {type: integer}
+        cancelled: {type: integer}
+        skipped: {type: integer}
+        noShow: {type: integer}
+        expired: {type: integer}
+        averageWaitSeconds:
+          type: [integer, 'null']
+        medianWaitSeconds:
+          type: [integer, 'null']
+        averageServiceSeconds:
+          type: [integer, 'null']
+        medianServiceSeconds:
+          type: [integer, 'null']
+        medianEstimateErrorSeconds:
+          type: [integer, 'null']
+          description: Median distance between the call time estimated at check-in and the first call.
+        capacity: {type: integer}
+        consumed: {type: integer}
+        utilization:
+          type: [number, 'null']
+        noShowRate:
+          type: [number, 'null']
+    ReportGroup:
+      type: object
+      required:
+      - id
+      - name
+      - created
+      - online
+      - walkIn
+      - completed
+      - cancelled
+      - skipped
+      - noShow
+      - expired
+      - averageWaitSeconds
+      - medianWaitSeconds
+      - averageServiceSeconds
+      - medianServiceSeconds
+      - medianEstimateErrorSeconds
+      - capacity
+      - consumed
+      - utilization
+      - noShowRate
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        created: {type: integer}
+        online: {type: integer}
+        walkIn: {type: integer}
+        completed: {type: integer}
+        cancelled: {type: integer}
+        skipped: {type: integer}
+        noShow: {type: integer}
+        expired: {type: integer}
+        averageWaitSeconds:
+          type: [integer, 'null']
+        medianWaitSeconds:
+          type: [integer, 'null']
+        averageServiceSeconds:
+          type: [integer, 'null']
+        medianServiceSeconds:
+          type: [integer, 'null']
+        medianEstimateErrorSeconds:
+          type: [integer, 'null']
+          description: Median distance between the call time estimated at check-in and the first call.
+        capacity: {type: integer}
+        consumed: {type: integer}
+        utilization:
+          type: [number, 'null']
+        noShowRate:
+          type: [number, 'null']
+    ReportHour:
+      type: object
+      required: [hour, registered, arrived]
+      additionalProperties: false
+      properties:
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        registered: {type: integer}
+        arrived: {type: integer}
+    ReportOfficer:
+      type: object
+      required: [officerId, officerName, counterNumber, locationName, calls, completed, averageServiceSeconds, medianServiceSeconds]
+      additionalProperties: false
+      properties:
+        officerId: {type: string, format: uuid}
+        officerName: {type: string}
+        counterNumber: {type: integer}
+        locationName: {type: string}
+        calls: {type: integer}
+        completed: {type: integer}
+        averageServiceSeconds:
+          type: [integer, 'null']
+        medianServiceSeconds:
+          type: [integer, 'null']
+    ReportArchive:
+      type: object
+      description: De-identified totals kept after ticket deletion. Null means fewer than ten records.
+      required:
+      - date
+      - locationName
+      - serviceName
+      - created
+      - completed
+      - cancelled
+      - noShow
+      - online
+      - walkIn
+      - averageWaitMinutes
+      - averageServiceMinutes
+      additionalProperties: false
+      properties:
+        date: {type: string, format: date}
+        locationName: {type: string}
+        serviceName: {type: string}
+        created:
+          type: [integer, 'null']
+        completed:
+          type: [integer, 'null']
+        cancelled:
+          type: [integer, 'null']
+        noShow:
+          type: [integer, 'null']
+        online:
+          type: [integer, 'null']
+        walkIn:
+          type: [integer, 'null']
+        averageWaitMinutes:
+          type: [integer, 'null']
+        averageServiceMinutes:
+          type: [integer, 'null']
+    Report:
+      type: object
+      required: [from, to, summary, days, services, locations, hours, officers, archive]
+      additionalProperties: false
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        summary: {$ref: '#/components/schemas/ReportMeasures'}
+        days:
+          type: array
+          items: {$ref: '#/components/schemas/ReportDay'}
+        services:
+          type: array
+          items: {$ref: '#/components/schemas/ReportGroup'}
+        locations:
+          type: array
+          items: {$ref: '#/components/schemas/ReportGroup'}
+        hours:
+          type: array
+          items: {$ref: '#/components/schemas/ReportHour'}
+        officers:
+          type: array
+          items: {$ref: '#/components/schemas/ReportOfficer'}
+        archive:
+          type: array
+          items: {$ref: '#/components/schemas/ReportArchive'}
+    AuditRecord:
+      type: object
+      required: [id, action, entityType, entityId, actorType, before, after, requestId, occurredAt]
+      additionalProperties: false
+      properties:
+        id: {type: string, format: uuid}
+        action: {type: string}
+        entityType: {type: string}
+        entityId: {type: string, format: uuid}
+        actorType:
+          type: string
+          enum: [anonymous, customer, user, system]
+        actorId: {type: string, format: uuid}
+        actorName: {type: string}
+        systemActor: {type: string}
+        locationId: {type: string, format: uuid}
+        reason: {type: string}
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+        requestId: {type: string, format: uuid}
+        ipAddress: {type: string}
+        occurredAt: {type: string, format: date-time}
+    Probe:
+      type: object
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ok, ready]

@@ -1,0 +1,54 @@
+/* A paper slip with one torn, perforated edge. The mask bites half circles. */
+@utility slip {
+  --bite: 0.4375rem;
+  --pitch: 1.25rem;
+  position: relative;
+  background: var(--color-paper);
+  padding-bottom: var(--bite);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--bite)) no-repeat,
+    radial-gradient(circle at 50% 100%, #0000 var(--bite), #000 calc(var(--bite) + 0.5px)) bottom left /
+      var(--pitch) var(--bite) repeat-x;
+}
+
+/* The fold between the number and the stub below it. */
+@utility slip-fold {
+  border-top: 2px dashed rgb(22 33 74 / 0.35);
+}
+
+/* Blank lines on a slip that still has to be filled in. */
+@utility slip-blank {
+  border-bottom: 2px dotted var(--color-edge);
+}
+
+@utility animate-print {
+  animation: print 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility animate-call {
+  animation: call 900ms ease-in-out 3;
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-1rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+
+@keyframes call {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+#qr-layar-penuh:fullscreen {
+  place-content: center;
+  justify-items: center;
+  background: var(--color-desk);
+  padding: 1.5rem;
+}
