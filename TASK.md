@@ -90,7 +90,7 @@ Stable prefixes are `SETUP`, `ARCH`, `DB`, `AUTH`, `RBAC`, `LOC`, `SVC`, `SCHED`
 
 | Workstream | Total | Completed | In Progress | Blocked | Not Started |
 |---|---:|---:|---:|---:|---:|
-| Foundation | 30 | 23 | 6 | 1 | 0 |
+| Foundation | 30 | 24 | 5 | 1 | 0 |
 | Database | 10 | 9 | 0 | 0 | 1 |
 | Authentication and RBAC | 11 | 11 | 0 | 0 | 0 |
 | Master Data | 6 | 6 | 0 | 0 | 0 |
@@ -349,11 +349,10 @@ The repository inspection is complete and recorded in Section 1. The tasks below
   - **Affected areas:**
     - API, worker, logging, metrics, deployment probes
 
-- [ ] **SETUP-007 — Establish backend, frontend, integration, and end-to-end test harnesses**
+- [x] **SETUP-007 — Establish backend, frontend, integration, and end-to-end test harnesses**
   - **Workstream:** Infrastructure
   - **Priority:** Must
-  - **Status:** In Progress
-  - **Remaining:** All suites pass locally. The CI half of the first criterion is open: `.github/workflows/ci.yml` has never run on GitHub.
+  - **Status:** Completed
   - **Depends on:** SETUP-001, SETUP-005, ARCH-001, ARCH-002
   - **Requirement references:** PRD §24; DESIGN §37; AGENTS §16–§17
   - **Scope:**
@@ -371,7 +370,7 @@ The repository inspection is complete and recorded in Section 1. The tasks below
   - **Workstream:** Infrastructure
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** `.github/workflows/ci.yml` contains the gates. It has never run on GitHub, required checks are not configured, and no versioned artifact is published.
+  - **Remaining:** `.github/workflows/ci.yml` contains the gates. They ran on GitHub for pull request 1: every gate passed except the dependency review, which GitHub refuses (`Forbidden`), most likely because the dependency graph of the repository is off. `main` has no required checks, the gates were not proven with failing examples, and no versioned artifact is published.
   - **Depends on:** SETUP-004, SETUP-007, ARCH-001, ARCH-002
   - **Requirement references:** DESIGN §28, §36–§37; AGENTS §17, §19
   - **Scope:**
@@ -2752,7 +2751,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
   - **Workstream:** Quality
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** `make audit` and CI check Go and npm advisories, lockfiles are frozen, actions and images are pinned by digest. Image scanning, secret scanning and an SBOM are missing.
+  - **Remaining:** `make audit` and CI check Go and npm advisories, lockfiles are frozen, actions and images are pinned by digest. GitHub secret scanning with push protection is on, and GitGuardian checks pull requests. Image scanning, an SBOM and a working dependency review are missing.
   - **Depends on:** SETUP-008
   - **Requirement references:** DESIGN §28; AGENTS Definition of Done
   - **Scope:**
@@ -3095,7 +3094,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
   - **Workstream:** Quality
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** CI fails on every suite and none can be skipped silently. Branch protection and a flaky-test policy with owners need the hosted repository.
+  - **Remaining:** CI fails on every suite and none can be skipped silently. `main` has no branch protection or ruleset yet, and a flaky-test policy with owners is missing.
   - **Depends on:** SEC-008, TEST-002, TEST-014
   - **Requirement references:** AGENTS §§17, 19; PRD Definition of Done
   - **Scope:**
@@ -3191,7 +3190,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
   - **Workstream:** Quality
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** `speed.spec.ts` keeps the customer pages under three seconds in Chrome on a simulated slow phone: start 0.98 s, services 2.03 s, form 2.02 s, ticket 2.23 s, display 0.92 s, each the slowest of four runs. The owner must approve that profile (PERF-001), and no real phone was measured.
+  - **Remaining:** `speed.spec.ts` keeps the customer pages under three seconds in Chrome on a simulated slow phone: start 0.98 s, services 2.03 s, form 2.02 s, ticket 2.23 s, display 0.92 s, each the slowest of four runs. The test also passes in CI. The owner must approve that profile (PERF-001), and no real phone was measured.
   - **Depends on:** TEST-011
   - **Requirement references:** PRD NFR main pages <3 seconds; mobile 320 px; DESIGN §38
   - **Scope:**
@@ -3882,7 +3881,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
 ### Milestone 1 — Technical Foundation
 
 - **Goal:** Applications run locally; migrations, authentication/RBAC foundations, CI, and canonical validation commands work.
-- **Status:** In Progress; 34 of 38 tasks completed. Open: ARCH-005, SETUP-004, SETUP-007, SETUP-008
+- **Status:** In Progress; 35 of 38 tasks completed. Open: ARCH-005, SETUP-004, SETUP-008
 - **Included task IDs:** ARCH-001, ARCH-002, ARCH-003, ARCH-004, DOC-001, DOC-002, DOC-003, ARCH-005, SETUP-001, SETUP-002, SETUP-003, SETUP-004, SETUP-005, SETUP-006, SETUP-007, SETUP-008, SETUP-009, SETUP-010, DB-001, DB-002, DB-003, DB-004, DB-005, DB-006, DB-007, DB-008, DB-009, RBAC-001, AUTH-001, AUTH-002, AUTH-003, RBAC-002, RBAC-003, AUTH-004, AUTH-005, AUTH-006, AUTH-007, RBAC-004
 - **Entry criteria:** `PRD.md`, `AGENTS.md`, and `DESIGN.md` are reviewed; ARCH-001 and ARCH-002 can be decided; local development prerequisites are available.
 - **Exit criteria:** All included Must tasks are `Completed`; clean backend/frontend builds and base tests pass; migrations apply from zero; login and location-scoped authorization foundations are verified in CI.
@@ -3964,7 +3963,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
 | Security, rate limiting, masking, and secret protection | PRD §13.2; AC-9, AC-13 | AUTH-004, SEC-001–SEC-009 | In Progress (SEC-007, SEC-008, SEC-009) |
 | Structured logs, metrics, health, readiness, and alerts | PRD §13.4; AC-15 | SETUP-006, OBS-001–OBS-007 | In Progress (OBS-004, OBS-005, OBS-006, OBS-007) |
 | Backups, restore, staging recovery, and operational runbooks | PRD §21; AC-15 | ARCH-005, DEPLOY-004–DEPLOY-012, RELEASE-016 | In Progress (ARCH-005, DEPLOY-004, DEPLOY-005, DEPLOY-006, DEPLOY-007, DEPLOY-008 and others) |
-| Required unit, PostgreSQL, API, E2E, and concurrency coverage | PRD §24; AC-1–15 | SETUP-007–SETUP-008, TEST-001–TEST-015, RELEASE-013 | In Progress (SETUP-007, SETUP-008, TEST-010, TEST-013, TEST-014, TEST-015 and others) |
+| Required unit, PostgreSQL, API, E2E, and concurrency coverage | PRD §24; AC-1–15 | SETUP-007–SETUP-008, TEST-001–TEST-015, RELEASE-013 | In Progress (SETUP-008, TEST-010, TEST-013, TEST-014, TEST-015, RELEASE-013) |
 | Performance and scalability targets | PRD §13.1; DESIGN §38 | PERF-001–PERF-007, OBS-003–OBS-005 | In Progress (PERF-001, PERF-004, PERF-005, PERF-006, PERF-007, OBS-004 and others) |
 | Production release approval against PRD acceptance criteria | PRD §18, §24 | RELEASE-001–RELEASE-016 | In Progress (RELEASE-001, RELEASE-002, RELEASE-003, RELEASE-004, RELEASE-005, RELEASE-006 and others) |
 
@@ -4022,7 +4021,7 @@ A task can be marked `Completed` only when:
 | `make dev` | Pass | 20 of 20 browser journeys against the development processes |
 | `pnpm test:responsive` | Pass | 320 CSS pixels, keyboard entry point and document language |
 | `make audit` | Pass | No known vulnerability in called Go code. pnpm reports two moderate advisories for `minimatch`, a development dependency (ADR-0006) |
-| CI workflow on GitHub | Not Run | The repository was not pushed |
+| CI workflow on GitHub | Pass, except one job | [Run 51842167284](https://github.com/safrizalaji16/antrein/actions/runs/51842167284) for pull request 1, commit `199c523`: documents, backend, frontend, browser tests with restore drill, and known vulnerabilities pass. GitHub refuses the dependency review (SETUP-008). `make load` is not part of CI |
 | Firefox, Safari, Edge, real phones, screen reader | Not Run | Not available on this machine (TEST-014) |
 
 ### Earlier runs during the bootstrap
@@ -4175,14 +4174,14 @@ These rows record the state of their time.
 ## 13. Final Backlog Summary
 
 - **Total tasks:** 229
-- **Completed tasks:** 178
-- **In-progress tasks:** 24
+- **Completed tasks:** 179
+- **In-progress tasks:** 23
 - **Blocked tasks:** 4
 - **Not-started tasks:** 23
-- **Must-priority tasks remaining:** 49
-- **Current milestone:** Milestone 6 — Production Readiness. The milestones before it lack only items that need the hosted repository, a provider or a policy decision.
-- **Rule for dependencies:** a task is `Completed` when its own criteria are proven. A dependency may still be open where only its CI run on GitHub, its provider or its approval is missing.
-- **Recommended next task:** the owner decides on ADR-0006 and on the interpretations in `docs/architecture/as-built.md`. After that, push the repository so that CI runs (SETUP-008).
+- **Must-priority tasks remaining:** 48
+- **Current milestone:** Milestone 6 — Production Readiness. The milestones before it lack only items that need repository settings, a provider or a policy decision.
+- **Rule for dependencies:** a task is `Completed` when its own criteria are proven. A dependency may still be open where only a repository setting, its provider or its approval is missing.
+- **Recommended next task:** the owner decides on ADR-0006 and on the interpretations in `docs/architecture/as-built.md`. In the repository settings, turn on the dependency graph and require the CI checks on `main` (SETUP-008, TEST-015).
 - **Critical blockers:** ARCH-005: production providers, regions, ownership, recovery goals and budget; expected traffic (PERF-001).
 - **Highest technical risk:** behavior under real traffic and on real devices is unmeasured. Local results do not show production capacity.
 - **Highest product risk:** the target industry, branches and volumes are unconfirmed, and the policies were not yet used with real customers and officers.
