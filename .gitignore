@@ -1,0 +1,10 @@
+# Local secrets and generated files. frontend/.gitignore covers its own output.
+.env
+.env.*
+*.pem
+*.crt
+*.key
+*.dump
+__pycache__/
+/backend/bin/
+.DS_Store

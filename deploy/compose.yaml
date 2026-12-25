@@ -1,0 +1,129 @@
+# Complete local stack at https://antrein.localhost. Non-production by ADR-0005:
+# synthetic data only, and every published port is bound to loopback.
+name: antrein
+
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-backend: &backend
+  APP_ENV: development
+  # Set HTTPS_PORT in .env only when port 443 is taken; it then becomes part of the origin.
+  PUBLIC_APP_URL: https://antrein.localhost${HTTPS_PORT:+:${HTTPS_PORT:-}}
+  METRICS_ADDR: ":9090"
+  # Only containers on this network can reach the API, so any private peer is the proxy.
+  TRUSTED_PROXY_CIDRS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  SESSION_TOKEN_PEPPER: ${SESSION_TOKEN_PEPPER:?run make setup}
+  CSRF_SECRET: ${CSRF_SECRET:?run make setup}
+  FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?run make setup}
+  PII_DIGEST_KEY: ${PII_DIGEST_KEY:?run make setup}
+  PUBLIC_TOKEN_KEY: ${PUBLIC_TOKEN_KEY:?run make setup}
+  CHECK_IN_QR_KEY: ${CHECK_IN_QR_KEY:?run make setup}
+  DELETION_LEDGER_KEY: ${DELETION_LEDGER_KEY:?run make setup}
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: antrein_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make setup}
+      POSTGRES_DB: antrein
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?run make setup}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?run make setup}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=antrein_owner", "--dbname=antrein"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    restart: "no"
+    build: { context: ../backend, dockerfile: ../deploy/backend.Dockerfile, target: ctl }
+    image: antrein-ctl:local
+    command: ["migrate", "up"]
+    environment: &owner
+      <<: *backend
+      DATABASE_URL: postgres://antrein_owner:${POSTGRES_PASSWORD}@postgres:5432/antrein?sslmode=disable
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Operator commands: docker compose run --rm ctl <command>. See make seed.
+  ctl:
+    <<: *app
+    restart: "no"
+    image: antrein-ctl:local
+    profiles: [tools]
+    environment:
+      <<: *owner
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SEED_ALWAYS_OPEN: ${SEED_ALWAYS_OPEN:-false}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    build: { context: ../backend, dockerfile: ../deploy/backend.Dockerfile, target: api }
+    image: antrein-api:local
+    environment:
+      <<: *backend
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://antrein_api_login:${API_DB_PASSWORD}@postgres:5432/antrein?sslmode=disable
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    stop_grace_period: 20s
+    healthcheck: &probe
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    <<: *app
+    build: { context: ../backend, dockerfile: ../deploy/backend.Dockerfile, target: worker }
+    image: antrein-worker:local
+    environment:
+      <<: *backend
+      DATABASE_URL: postgres://antrein_worker_login:${WORKER_DB_PASSWORD}@postgres:5432/antrein?sslmode=disable
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    stop_grace_period: 20s
+    healthcheck: *probe
+
+  web:
+    <<: *app
+    build: { context: ../frontend, dockerfile: ../deploy/frontend.Dockerfile }
+    image: antrein-web:local
+    tmpfs: [/tmp, /app/.next/cache]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/icon.svg"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  proxy:
+    <<: *app
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    cap_add: [NET_BIND_SERVICE]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    tmpfs: [/config]
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
+    depends_on:
+      api: { condition: service_healthy }
+      worker: { condition: service_healthy }
+      web: { condition: service_healthy }
+
+volumes:
+  postgres:
+  caddy:

@@ -1,0 +1,9 @@
+.next/
+node_modules/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+**/*.test.ts
+**/*.test.tsx
+README.md

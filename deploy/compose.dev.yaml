@@ -1,0 +1,26 @@
+# Only what the host cannot run itself: PostgreSQL and the HTTPS proxy. The API,
+# worker and Next.js run on the host with fast reloads. See make dev.
+# It is a separate project, so its data never mixes with the full stack's.
+name: antrein-dev
+
+services:
+  postgres:
+    extends: { file: compose.yaml, service: postgres }
+    ports: !override
+      - "127.0.0.1:${DEV_POSTGRES_PORT:-55433}:5432"
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    # The host processes listen on loopback only, which a bridge network cannot reach.
+    network_mode: host
+    environment:
+      PROXY_BIND: 127.0.0.1
+      API_UPSTREAM: 127.0.0.1:18080
+      WEB_UPSTREAM: 127.0.0.1:13000
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  postgres:
+  caddy:

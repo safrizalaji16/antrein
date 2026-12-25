@@ -1,0 +1,36 @@
+# One HTTPS origin for the browser (ADR-0003). Access logs stay off: ticket links
+# are capabilities and must not be written to a log.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	# Errors of the proxy would otherwise repeat the address and headers of the request.
+	log default {
+		format filter {
+			request delete
+			wrap json
+		}
+	}
+}
+
+https://antrein.localhost {
+	bind {$PROXY_BIND:0.0.0.0}
+	tls internal
+	encode zstd gzip {
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type *javascript*
+			header Content-Type image/svg+xml*
+		}
+	}
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:api:8080} {
+			# Server-sent events must reach the browser as they are written.
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000}
+	}
+}
