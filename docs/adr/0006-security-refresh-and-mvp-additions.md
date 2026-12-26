@@ -1,6 +1,6 @@
 # ADR-0006: Security Refresh and MVP Implementation Additions
 
-- **Status:** Proposed; implemented in the working tree and awaiting the project owner's approval
+- **Status:** Accepted
 - **Date:** 2026-12-26
 - **Owner:** Antrein engineering
 - **Related tasks:** SEC-008, RT-002, RT-004, RT-005, CHECKIN-007, AUTH-001
@@ -63,4 +63,4 @@ A client also reads once every 30 seconds while its stream is healthy. The read 
 
 ## Follow-up
 
-The project owner approves, changes or rejects this record. On rejection the pins return to ADR-0001 and ADR-0002, and the listed advisories need an explicit, time-bounded exception.
+None. The project owner accepted this record on 2026-12-26.

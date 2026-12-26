@@ -27,7 +27,7 @@ Updated on 2026-12-26 against the working tree.
 
 Additional verified findings:
 
-- `README.md` links the authoritative documents, ADR-0001 through ADR-0006, the policies and the guides. ADR-0006 is implemented and still needs the approval of the owner.
+- `README.md` links the authoritative documents, ADR-0001 through ADR-0006, the policies and the guides. The owner accepted ADR-0006 on 2026-12-26.
 - The state model must use only `BOOKED`, `CHECKED_IN`, `CALLED`, `SERVING`, `COMPLETED`, `SKIPPED`, `CANCELLED`, `NO_SHOW`, and `EXPIRED`. Requested planning labels such as `PENDING`, `WAITING_FOR_CHECK_IN`, and `NEAR_TURN` are not queue statuses in the PRD. `near_turn` is a notification event, not persisted ticket state.
 - `SKIPPED -> CHECKED_IN` is not an approved transition. The documented restoration path is policy-controlled `SKIPPED -> CALLED`.
 
@@ -3636,7 +3636,7 @@ Canonical implementation note: booking creates `BOOKED`; `BOOKED` itself represe
   - **Workstream:** Quality
   - **Priority:** Must
   - **Status:** In Progress
-  - **Remaining:** The open interpretations are listed in `docs/architecture/as-built.md`. ADR-0006, ARCH-005 and those interpretations need the owner.
+  - **Remaining:** The open interpretations are listed in `docs/architecture/as-built.md`. ARCH-005 and those interpretations need the owner.
   - **Depends on:** DOC-009, RELEASE-001
   - **Requirement references:** PRD open questions; DESIGN §42; AGENTS §§2, 18
   - **Scope:**
@@ -4181,7 +4181,7 @@ These rows record the state of their time.
 - **Must-priority tasks remaining:** 48
 - **Current milestone:** Milestone 6 — Production Readiness. The milestones before it lack only items that need repository settings, a provider or a policy decision.
 - **Rule for dependencies:** a task is `Completed` when its own criteria are proven. A dependency may still be open where only a repository setting, its provider or its approval is missing.
-- **Recommended next task:** the owner decides on ADR-0006 and on the interpretations in `docs/architecture/as-built.md`. In the repository settings, require the CI checks on `main` (SETUP-008, TEST-015).
+- **Recommended next task:** the owner decides on the interpretations in `docs/architecture/as-built.md`. In the repository settings, require the CI checks on `main` (SETUP-008, TEST-015).
 - **Critical blockers:** ARCH-005: production providers, regions, ownership, recovery goals and budget; expected traffic (PERF-001).
 - **Highest technical risk:** behavior under real traffic and on real devices is unmeasured. Local results do not show production capacity.
 - **Highest product risk:** the target industry, branches and volumes are unconfirmed, and the policies were not yet used with real customers and officers.
