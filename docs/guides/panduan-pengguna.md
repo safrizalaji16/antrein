@@ -33,7 +33,7 @@ Jika tombol **Lewati** belum muncul padahal pelanggan tidak datang, panggil ulan
 
 ### Membantu check-in
 
-Buka **Daftar antrean**, cari nomor atau nama lengkap, buka tiketnya, lalu pilih **Catat kedatangan**. Lakukan hanya jika pelanggan sudah berada di lokasi.
+Buka **Daftar antrean**, cari nomor atau nama lengkap, buka tiketnya, pilih **Catat kedatangan**, lalu pilih alasannya. Lakukan hanya jika pelanggan sudah berada di lokasi.
 
 Tampilkan **QR check-in** di pintu masuk. Kodenya berganti sendiri, jadi jangan dicetak.
 
